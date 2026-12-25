@@ -113,6 +113,40 @@ CABLE_SLOT_H = 13.0
 BUZZER_D = 12.3
 BUZZER_Y = -8.0
 
+# ---------------------------------------------------------------- mount stem (module_bottom_mount)
+# Fills the metal U-channel of the wheelchair mount. "Depth" counts from the channel's inner back face
+# towards the open side. Source: [c] calliper, [p] scaled from a photo, verify with mount_test first.
+CH_W_OUT = 32.54        # [c] outer width
+CH_W_IN = 27.69         # [c] inner width at the back
+CH_W_LIP = 25.91        # [c] inner width between the inward lips
+CH_LEN = 87.9           # [c] overall length
+CH_LIP_LEN = 75.2       # [c] lip length, the rest is the low notch at the top
+CH_T = (CH_W_OUT - CH_W_IN) / 2
+CH_LIP_D0 = 11.7        # was 11.0 from a photo; first print had 0.9 play, this leaves 0.2 (calliper: 12.02 straight wall)
+CH_LIP_D1 = 14.7        # shifted with CH_LIP_D0
+CH_LIP_TIP = 18.0       # [p] depth of the lip tip
+MNT_C = 0.2             # clearance per side
+MNT_D_SHOULDER = 18.5   # [p] depth where the front arch starts
+MNT_D_APEX = 25.1       # [p] total depth
+MNT_HOLE_PITCH_X = 19.64  # [c]
+MNT_HOLE_PITCH_Z = 75.0   # [p] +-1, MEASURE
+MNT_HOLE_END = 3.2        # [p] lower hole centre to the lower channel end, MEASURE
+MNT_SCREW_D = 2.6       # lower pair: M3 straight into the plastic, the hook pocket leaves no room for inserts
+MNT_SCREW_DEPTH = 4.5
+MNT_INSERT_DEPTH = 7.0  # upper pair: 1 mm sink, 5 mm insert, 1 mm for the screw tip
+MNT_INSERT_SINK = 1.0   # wider mouth, so the insert ends below the surface and cannot catch on the metal
+MNT_POCKET_D0 = 2.7     # [p] hook pocket in the lower end: trapezoid between these depths
+MNT_POCKET_D1 = 8.1     # [p]
+MNT_POCKET_W0 = 19.8    # [p] width at D0
+MNT_POCKET_W1 = 10.2    # [p] width at D1
+MNT_POCKET_H = 2.0      # measured on the original, MNT_POCKET_C is added on top
+MNT_POCKET_C = 0.2
+MNT_FLARE = 14.0        # height between channel and enclosure floor
+MNT_RAMP = 13.0         # the front starts to flare this far below the channel top
+MNT_TOP_GAP = 0.3       # channel top to flare
+MNT_Y = -W / 2 + CH_T   # inner back face of the channel: channel and enclosure are flush at the front wall
+MNT_Z0 = -MNT_FLARE - MNT_TOP_GAP - CH_LEN   # lower end of stem and channel
+
 OUT = Path(__file__).resolve().parent / "out"
 
 
@@ -354,6 +388,166 @@ def module_bottom():
     return body
 
 
+def mount_section(z, xh, yb, ys, sag, rb, rf):
+    """D-shaped wire: flat back at yb, front corners at ys, front bulging by sag. Always 8 edges, for lofting."""
+    kb, kf = rb * (1 - math.sqrt(0.5)), rf * (1 - math.sqrt(0.5))
+    return (
+        cq.Workplane("XY", origin=(0, 0, z))
+        .moveTo(-xh + rb, yb).lineTo(xh - rb, yb)
+        .threePointArc((xh - kb, yb + kb), (xh, yb + rb)).lineTo(xh, ys - rf)
+        .threePointArc((xh - kf, ys - kf), (xh - rf, ys))
+        .threePointArc((0, ys + sag), (-xh + rf, ys))
+        .threePointArc((-xh + kf, ys - kf), (-xh, ys - rf)).lineTo(-xh, yb + rb)
+        .threePointArc((-xh + kb, yb + kb), (-xh + rb, yb))
+        .close().val()
+    )
+
+
+def mount_stem():
+    """Stem for the metal channel plus the flare up to the enclosure floor at z 0."""
+    yb = MNT_Y + MNT_C
+    xw, xl = CH_W_IN / 2 - MNT_C, CH_W_LIP / 2 - MNT_C
+    ys, ya = MNT_Y + MNT_D_SHOULDER, MNT_Y + MNT_D_APEX
+    z_top = -MNT_FLARE                       # start of the flare to full width
+    pts = [(xw - 0.6, yb), (xw, yb + 0.6), (xw, MNT_Y + CH_LIP_D0), (xl, MNT_Y + CH_LIP_D1), (xl, ys)]
+    stem = cq.Workplane("XY", origin=(0, 0, MNT_Z0)).moveTo(-pts[0][0], yb).polyline(pts, includeCurrent=True)
+    stem = stem.threePointArc((0, ya), (-xl, ys)).polyline([(-x, y) for x, y in pts[-2::-1]], includeCurrent=True)
+    stem = stem.close().extrude(z_top - MNT_Z0)
+    stem = stem.faces("<Z").edges().chamfer(0.4)
+
+    # the front leans out over the channel first, then all sides run out to the floor: no supports
+    s0 = mount_section(z_top - MNT_RAMP, xl, yb, ys, ya - ys, 0.6, 0.8)
+    s1 = mount_section(z_top, xl, yb, W / 2 - MNT_FLARE - 2.5, 2.5, 0.6, 3.0)
+    s2 = mount_section(0.5, W / 2, -W / 2, W / 2, 0.001, R, R)
+    for a, b in ((s0, s1), (s1, s2)):
+        stem = stem.union(cq.Workplane(cq.Solid.makeLoft([a, b], True)))
+
+    # hook pocket in the lower end
+    c = MNT_POCKET_C
+    y0, y1 = MNT_Y + MNT_POCKET_D0 - c, MNT_Y + MNT_POCKET_D1 + c
+    w0, w1 = MNT_POCKET_W0 / 2 + c, MNT_POCKET_W1 / 2 + c
+    stem = stem.cut(
+        cq.Workplane("XY", origin=(0, 0, MNT_Z0 - 1))
+        .polyline([(-w0, y0), (w0, y0), (w1, y1), (-w1, y1)]).close().extrude(MNT_POCKET_H + c + 1)
+    )
+    # screws from the back, relief for the two latch screw heads and for the extrusion ridges
+    zl = MNT_Z0 + MNT_HOLE_END
+    zu = zl + MNT_HOLE_PITCH_Z
+    for s in (-1, 1):
+        x = s * MNT_HOLE_PITCH_X / 2
+        stem = stem.cut(y_cyl(MNT_SCREW_D, yb - 1, yb + MNT_SCREW_DEPTH, x, zl))
+        stem = stem.cut(y_cyl(INSERT_D, yb - 1, yb + MNT_INSERT_DEPTH, x, zu))
+        stem = stem.cut(y_cyl(5.4, yb - 1, yb + MNT_INSERT_SINK, x, zu))
+        stem = stem.cut(y_cyl(8.5, yb - 1, yb + 0.8, s * 5.0, zu - 12.0))
+    ridge = cq.Workplane("XY").box(3.0, 1.6, CH_LEN + 1, centered=(True, False, False))
+    return stem.cut(ridge.translate((0, yb - 1, MNT_Z0 - 1)))
+
+
+def module_bottom_mount():
+    """module_bottom with the mount stem in one piece. The channel sits at the front wall, the cable exits opposite."""
+    body = module_bottom().union(mount_stem())
+    slot = cq.Workplane("XY").box(CABLE_SLOT_W, W, 40, centered=(True, False, False))
+    return body.cut(slot.translate((0, IN / 2 - 0.5, -39)))
+
+
+def mount_sample(h=10.0):
+    """Stem plus only the first h mm of an empty enclosure, for a cheap look-and-fit print.
+
+    Uses the bare shell, so it does not depend on the ESP32, buzzer or cable details inside module_bottom.
+    """
+    base = rbox(W, h, R).cut(rbox(IN, h, R_IN, FLOOR_T))
+    base = base.faces("<Z").chamfer(0.5)
+    return base.union(mount_stem())
+
+
+SLED_Y = 7.5            # front of the sled plate; clear of the insert bosses, slack cable goes behind it
+SLED_T = 3.0
+SLED_W = 31.2           # below the ears, passes between the bosses
+SLED_C = 0.25           # clearance to the shell
+SLED_EAR_H = 2.4        # the ears drop into the rim, the next module holds them down
+SLED_EAR_X = IN / 2 - 0.4
+PORT_W, PORT_D, PORT_Y = 13.5, 8.5, 16.0   # floor opening, lets a USB-C plug through
+
+
+def _bx(x0, x1, y0, y1, z0, z1):
+    return cq.Workplane("XY").box(x1 - x0, y1 - y0, z1 - z0, centered=False).translate((x0, y0, z0))
+
+
+def esp_sled():
+    """Removable carrier for ESP32 and buzzer. Prints flat on its back, no supports. Assembly coordinates."""
+    yf, yr = SLED_Y, SLED_Y + SLED_T
+    zb, zt = FLOOR_T + 0.2, H_BOTTOM - TOP_GAP
+    z0 = FLOOR_T + USB_CLEAR
+    hw = SLED_W / 2
+    plate = _bx(-hw, hw, yf, yr, zb, zt).union(_bx(-SLED_EAR_X, SLED_EAR_X, yf, yr, zt - 8, zt))
+    plate = plate.cut(_bx(-9, 9, yf - 1, yr + 1, zb - 1, z0 - 4))       # room for the plug and cable
+    # ears: the piece of the rim that the notch removes, so the joint above closes on them
+    rim = joint_top(rbox(W, H_BOTTOM, R), H_BOTTOM)
+    plate = plate.union(_bx(-W, W, yf, yr, zt - SLED_EAR_H, zt + 1).intersect(rim))
+    y_pcb = yf - ESP_GAP
+    y_lip = y_pcb - ESP_PCB_T - C - 1.5
+    for s in (-1, 1):
+        plate = plate.union(_bx(s * 10.5 - 1.3, s * 10.5 + 1.3, y_pcb, yf + 0.5, z0 + 3, z0 + ESP_LEN - 1))
+        x0, x1 = sorted((s * (ESP_W / 2 + 0.3), s * hw))
+        plate = plate.union(_bx(x0, x1, y_pcb - ESP_PCB_T, yf + 0.5, z0 - 3, z0 + ESP_LEN - 1))
+        x0, x1 = sorted((s * 7.0, s * hw))
+        plate = plate.union(_bx(x0, x1, y_lip, yf + 0.5, z0 - 3, z0))
+        x0, x1 = sorted((s * 7.0, s * 11.0))
+        plate = plate.union(_bx(x0, x1, y_lip, y_lip + 1.5, z0 - 0.5, z0 + 1.5))
+        x0, x1 = sorted((s * (ESP_W / 2 - 0.4), s * (hw + 1)))          # zip tie across the antenna end
+        plate = plate.cut(_bx(x0, x1, y_pcb - 3, yr + 1, z0 + ESP_LEN - 4.0, z0 + ESP_LEN - 0.5))
+    zc = z0 + ESP_LEN + 8.0
+    plate = plate.union(y_cyl(15.0, yf - 7.0, yf + 0.5, 0, zc)).cut(y_cyl(BUZZER_D, yf - 8, yf, 0, zc))
+    return plate.cut(y_cyl(8.0, yf - 1, yr + 1, 0, zc))                 # buzzer wires go out the back
+
+
+def module_bottom_sled():
+    """Plain bottom shell with mount stem, sockets for the sled and a cable port facing down."""
+    body = shell(H_BOTTOM, skirt=False, floor=True).union(mount_stem())
+    c, hw = SLED_C, SLED_W / 2
+    yf, yr = SLED_Y, SLED_Y + SLED_T
+    for s in (-1, 1):
+        x0, x1 = sorted((s * 9.5, s * (hw + c + 2)))
+        block = _bx(x0, x1, yf - c - 2, yr + c + 2, FLOOR_T - 0.5, FLOOR_T + 5)
+        x0, x1 = sorted((s * 9.0, s * (hw + c)))
+        body = body.union(block.cut(_bx(x0, x1, yf - c, yr + c, FLOOR_T, FLOOR_T + 6)))
+    zt = H_BOTTOM - TOP_GAP
+    body = body.cut(_bx(-W, W, yf - c, yr + c, zt - SLED_EAR_H - 0.1, zt + 1))
+    port = cq.Workplane("XY", origin=(0, PORT_Y, -40)).slot2D(PORT_W, PORT_D).extrude(40 + FLOOR_T + 1)
+    return body.cut(port)
+
+
+def sled_esp_dummy():
+    z0, y1 = FLOOR_T + USB_CLEAR, SLED_Y - ESP_GAP
+    pcb = _bx(-ESP_W / 2, ESP_W / 2, y1 - ESP_PCB_T, y1, z0, z0 + ESP_LEN)
+    return pcb.union(_bx(-9, 9, y1 - 0.1, y1 + 3.3, z0 + 28, z0 + ESP_LEN))
+
+
+def channel_dummy():
+    """Metal channel from the measured sizes, used only for the clearance check."""
+    a, b, t = CH_W_IN / 2, CH_W_LIP / 2, CH_T
+    right = [(a + t, -t), (a + t, CH_LIP_D0), (b + 0.3, CH_LIP_TIP), (b, CH_LIP_TIP), (b, CH_LIP_D1), (a, CH_LIP_D0), (a, 0)]
+    pts = right + [(-x, y) for x, y in right[::-1]]
+    ch = cq.Workplane("XY").polyline(pts).close().extrude(CH_LEN)
+    notch = cq.Workplane("XY").box(60, 40, 20, centered=(True, False, False)).translate((0, 8.0, CH_LIP_LEN))
+    return ch.cut(notch).translate((0, MNT_Y, MNT_Z0))
+
+
+def mount_test():
+    """Fit gauges: the lowest 14 mm of the stem, and its 4 mm thick back with all holes, laid flat."""
+    stem = mount_stem()
+    end = stem.intersect(cq.Workplane("XY").box(60, 60, 14, centered=(True, True, False)).translate((0, 0, MNT_Z0)))
+    end = end.translate((0, 0, -MNT_Z0))
+    yb = MNT_Y + MNT_C
+    plate = stem.intersect(
+        cq.Workplane("XY").box(60, 4, CH_LEN, centered=(True, False, False)).translate((0, yb, MNT_Z0)))
+    for s in (-1, 1):
+        for z in (MNT_Z0 + MNT_HOLE_END, MNT_Z0 + MNT_HOLE_END + MNT_HOLE_PITCH_Z):
+            plate = plate.cut(y_cyl(3.0, yb - 1, yb + 5, s * MNT_HOLE_PITCH_X / 2, z))
+    plate = plate.translate((0, -yb - 4, -MNT_Z0)).rotate((0, 0, 0), (1, 0, 0), -90)
+    return cq.Workplane(cq.Compound.makeCompound([end.val(), plate.translate((40, -CH_LEN / 2, 0)).val()]))
+
+
 # ================================================================= build
 def esp_dummy():
     """Board envelope used only for the clearance check."""
@@ -373,6 +567,11 @@ def main():
         "module_btn1": module_btn1(),
         "module_btn2": module_btn2(),
         "module_bottom": module_bottom(),
+        "module_bottom_mount": module_bottom_mount(),
+        "mount_test": mount_test(),
+        "mount_sample": mount_sample(),
+        "module_bottom_sled": module_bottom_sled(),
+        "esp_sled": esp_sled(),
     }
     layouts = {
         "module_btn3": (H_BTN3, BTN3),
@@ -395,6 +594,8 @@ def main():
     flipped = ("lid_ky023", "module_top_smc30", "module_top_smc30_btn")
     for name, part in parts.items():
         printable = part.rotate((0, 0, 0), (1, 0, 0), 180) if name in flipped else part
+        if name == "esp_sled":
+            printable = part.rotate((0, 0, 0), (1, 0, 0), -90)
         bb = printable.val().BoundingBox()
         printable = printable.translate((0, 0, -bb.zmin))
         cq.exporters.export(part, str(OUT / f"{name}.step"))
@@ -416,7 +617,7 @@ def main():
         return found
 
     bad = False
-    heights = {"module_bottom": H_BOTTOM, "module_btn1": H_BTN1, "module_btn2": H_BTN2,
+    heights = {"module_bottom": H_BOTTOM, "module_bottom_mount": H_BOTTOM, "module_bottom_sled": H_BOTTOM, "module_btn1": H_BTN1, "module_btn2": H_BTN2,
                "module_top": H_TOP, "module_top_smc30": H_TOP_SMC, "module_top_smc30_btn": H_TOP_SMC_BTN,
                **{name: h for name, (h, layout) in layouts.items()}}
     stacks = {
@@ -427,6 +628,8 @@ def main():
         "diag_rev": ["module_bottom", "module_btn2_diag_rev", "module_btn1", "module_top_smc30"],
         "top_btn": ["module_bottom", "module_btn2_diag", "module_top_smc30_btn"],
         "ky023": ["module_bottom", "module_btn3", "module_top"],
+        "sled": ["module_bottom_sled", "module_btn3", "module_top_smc30"],
+        "mount": ["module_bottom_mount", "module_btn3", "module_top_smc30"],
     }
     stack_shapes = {}
     for sname, stack in stacks.items():
@@ -451,11 +654,19 @@ def main():
             asm.add(p, name="lid_ky023")
             placed.append(("lid_ky023", p))
             z += LID_T
-        asm.add(esp_dummy(), name="esp32_envelope", color=cq.Color("green"))
+        esp = sled_esp_dummy() if stack[0] == "module_bottom_sled" else esp_dummy()
+        if stack[0] == "module_bottom_sled":
+            asm.add(parts["esp_sled"], name="esp_sled")
+            placed.append(("esp_sled", parts["esp_sled"]))
+        if stack[0] in ("module_bottom_mount", "module_bottom_sled"):
+            ch = channel_dummy()
+            asm.add(ch, name="channel_envelope", color=cq.Color("gray"))
+            placed.append(("channel_envelope", ch))
+        asm.add(esp, name="esp32_envelope", color=cq.Color("green"))
         asm.export(str(OUT / f"assembly_{sname}.step"))
         print(f"stack {sname}: {z:.1f} mm")
         # every part, button body and the ESP32 against each other
-        bad |= overlaps(placed + [("esp32", esp_dummy())])
+        bad |= overlaps(placed + [("esp32", esp)])
         stack_shapes[sname] = [p for n, p in placed if "_button" not in n and "envelope" not in n]
     print("clearance check:", "FAIL" if bad else "ok")
 

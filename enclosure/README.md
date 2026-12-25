@@ -33,9 +33,14 @@ The script also checks every example stack for overlaps between parts, button bo
 | `module_btn3_top` | 52 x 52, pitch 76 | 3 buttons: front diagonal (x ±7.5, z 12 / 32), back centred at z 50 |
 | `module_btn2_diag` | 52 x 52, pitch 58 | 2 buttons, front diagonal: lower-right (x +7.5, z 12), upper-left (x -7.5, z 32) |
 | `module_btn2_diag_rev` | 52 x 52, pitch 58 | Mirror of `module_btn2_diag`: lower-left, upper-right |
+| `module_bottom` | 52 x 52 x 90 | ESP32 holder, buzzer pocket, cable slot, zip-tie anchor |
+| `module_bottom_mount` | 52 x 52 x 90 + 102 stem | `module_bottom` with a stem for the metal U-channel of the wheelchair mount, in one piece |
+| `mount_test` | 27 x 25 x 14 and 27 x 88 x 4 | Fit gauges for the channel, print these before `module_bottom_mount` |
+| `mount_sample` | 52 x 52 x 112 | Full stem plus the first 10 mm of an empty enclosure, a cheap look-and-fit print |
+| `module_bottom_sled` | 52 x 52 x 90 + 102 stem | DRAFT: plain bottom shell with mount stem, sockets for the sled, cable port facing down |
+| `esp_sled` | 47 x 87 x 11 | DRAFT: removable carrier for ESP32 and buzzer, prints flat on its back. Two ears sit in the rim, the next module holds them down. Set `ESP_LEN` / `ESP_W` to the real board first |
 
 A front and a back button need at least 19 mm between centres (side-to-side and height combined), since both bodies reach 39 mm into the 44 mm interior. Buttons also stay within x ±7.5 so the Ø21.8 head sits on the flat face (flat ends at ±20). That is why the back button in `module_btn3` sits at z 44 and a centred one needs the taller `module_btn3_top`.
-| `module_bottom` | 52 x 52 x 90 | ESP32 holder, buzzer pocket, cable slot, zip-tie anchor |
 
 "Pitch" is the height a module adds to the stack. Example stacks with 3 buttons each: bottom + btn3 + SMC30B top = 210 mm, bottom + btn3_top + SMC30B top = 216 mm, bottom + btn1 + btn2_diag + SMC30B top = 234 mm.
 
@@ -82,7 +87,36 @@ A front and a back button need at least 19 mm between centres (side-to-side and 
 6. Stack the modules, then drive the 4 screws from outside through the skirt into the inserts.
 7. SMC30B top: press in the LEDs from below, push the joystick up from below until the boot comes through, and fix it with 4 M3 screws from the top, nuts under the flange. Do this before stacking, since you reach the nuts through the open bottom. The connector bump fits facing any side.
 
+## Compact body (DRAFT)
+`compact.py` builds a 66 x 66 x 102 mm body with the ESP32 behind the buttons. Regenerate with `python enclosure/compact.py`.
+
+| Part | Use |
+|---|---|
+| `compact_stem` | Channel stem with a screw-on top, 4 x M3 on 25 x 25, so the body turns in 90° steps |
+| `compact_body` | Shell with open front, cable port in the floor |
+| `compact_front_*` | Swappable button fronts: pair low, pair high, blank to drill on site |
+| `compact_sled` | Carrier for ESP32 and buzzer, lifts out once the lid is off |
+| `compact_lid` | SMC30B joystick and 2 LEDs, holds the top of the sled |
+
+The header pins may stick out 17 mm including the plugged-in jumpers (`PIN_LEN`). Buttons get 34 mm behind the panel (`BTN_LEN`).
+
+## Tower (DRAFT, current choice)
+`tower.py`: 80 (outward) x 78 (front to back) x 102 mm on top of the mount, flat bottom. Joystick centred, two index buttons in front (26 apart, Ø19), one centred thumb button behind, five 5 mm LEDs near the user, USB port (Ø21) facing down, 16 from both inner walls. The stem is centred, so the body turns in 90° steps. With the USB port on the wheelchair side it can't be reached.
+
+Print `tower_shell` top face down with supports under the screw blocks, `tower_floor` and `tower_sled` flat, one of `tower_stem` / `tower_stem_battery` upright. The stems of `sidebox.py` don't fit the tower.
+
+## Side version (DRAFT, right-hand mount, `SIDE` in the script switches it)
+`sidebox.py`: 84 (outward) x 78 (front to back) x 84 mm box. Two index buttons in front, one thumb button behind, five LEDs on top. USB port and ESP32 sit in a pocket outside the metal channel. `side_stem_beside` is an alternative stem that hangs the same box beside the channel, 51 mm lower and 27 mm further forward. `side_stem_battery` is the top stem with a 19 mm bore for one 18650 cell, no electronics or protection included. Parts: `side_shell` (prints top down), `side_floor` (prints pocket up), `side_sled` (flat), `side_stem` (upright).
+
+## Mount stem
+The stem slides into the channel from the notched end. The inward lips hold it, 4 M3 countersunk screws from the back stop it sliding: M3 x 8 into heat-set inserts at the top, M3 x 6 straight into the plastic at the bottom. The channel sits at the front wall of the module, the cable exits on the opposite side.
+
+Constants marked `[c]` are calliper readings, `[p]` are scaled from photos. Check with `mount_test` before the full print:
+- The 14 mm slice checks the profile, the lips and the hook pocket on the wheelchair side.
+- The flat plate checks length and hole positions (`MNT_HOLE_PITCH_Z`, `MNT_HOLE_END`).
+
+Print it upright, stem down, 192 mm tall: wide brim, 6 walls, 40% infill, no supports.
+
 ## Open items
 - SMC30B: the catalogue says cutout Ø32 and the boot base is Ø31. A 28 mm hole won't let the boot through. Check whether the M3 nuts fit between the flange corners and the Ø34.9 body. If they don't, use screws from below into the plate.
-- Armrest mount: glue the bottom on for now. A screw-on adapter can use the flat floor later.
 - `ESP_LEN` / `ESP_W`: measure the actual board.
