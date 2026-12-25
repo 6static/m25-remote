@@ -16,9 +16,9 @@ IDX = [JX - 13.0, JX + 13.0]                 # 26 apart, so the nuts can be turn
 BTN_D = 19.0                                 # hole, as specified; prints a touch small, file if needed
 JOY_SPACE = 50.0                             # lid underside to the top of the button holes: joystick plus cables
 BZ = H - T - JOY_SPACE - BTN_D / 2
-LED_X, LED_Y = 12.0, (-22, -11, 0, 11, 22)
-LED_D, LED_RIM_D = 5.3, 6.3                  # 5 mm LEDs
-LED_CUP = 4.0                                # collar inside: holds the LED straight and takes the sealant
+LED_IN = 13.5                                # from both outer walls, clears the sled forks when fitting from below
+LEDS = [(x, y) for x in (LED_IN, LX - LED_IN) for y in (LED_IN - LY / 2, LY / 2 - LED_IN)]
+LED_D = 7.6                                  # plain hole, the LED's rubber holder grips the lid
 USB = (LX - T - 16.0, LY / 2 - T - 16.0)     # 16 from both inner walls, room to turn the nut
 USB_D = 21.0
 SY, SW = 17.5, 30.6                          # sled centre and width, inner back corner
@@ -52,10 +52,8 @@ def shell():
             p = p.cut(zc(e.SMC_SCREW_D, JX + i, j, H - 9, H + 1))
     for y0, y1 in ((5, 8.5), (28, 32)):       # forks that hold the sled top
         p = p.union(bx(SX1 + .25, SX1 + 2.4, y0, y1, SLED_TOP - 4, H - T + .5))
-    for y in LED_Y:
-        p = p.cut(zc(LED_D, LED_X, y, H - 9, H + 1)).cut(zc(LED_RIM_D, LED_X, y, H - 9, H - T + 1.2))
-    for y in LED_Y:
-        p = p.union(zc(10, LED_X, y, H - T - LED_CUP, H - T + .1).cut(zc(6.8, LED_X, y, H - T - LED_CUP - 1, H)))
+    for x, y in LEDS:
+        p = p.cut(zc(LED_D, x, y, H - 9, H + 1))
     y, z = BUZ
     return p.union(e.x_cyl(15, LX - T - 5.5, LX - T + .5, y, z)).cut(e.x_cyl(e.BUZZER_D, LX - T - 6, LX - 1.2, y, z))
 
@@ -68,8 +66,8 @@ def floor():
     xf = SX1 + GAP + 3.3 + .25
     for y0, y1 in ((10.6, 13), (26, 34)):
         f = f.union(bx(xf, xf + 2.4, y0, y1, -.5, 4.5))
-    f = f.union(bx(49, 59, -18, -12, -.5, 5)).cut(bx(48, 60, -17.0, -13.0, 0, 2.2))                 # zip-tie anchor
-    f = f.cut(zc(USB_D, *USB, -FL - 1, 1)).cut(zc(8, JX, 0, -FL - 1, 1))      # battery wires, closed by the plain stem
+    f = f.union(bx(49, 59, -18, -12, -.5, 5)).cut(bx(48, 60, -17.0, -13.0, 0, 2.2))		# zip-tie anchor
+    f = f.cut(zc(USB_D, *USB, -FL - 1, 1)).cut(zc(8, JX, 0, -FL - 1, 1)) 			 	# battery wires, closed by the plain stem
     for x, y in STEM_SCR:
         f = f.cut(zc(3.4, x, y, -FL - 1, 1))
         f = f.cut(cq.Workplane("XY", origin=(x, y, -1.9)).circle(1.7).workplane(offset=2.0).circle(3.5).loft())
@@ -139,7 +137,7 @@ def dummies():
     xp = SX1 + GAP
     end = ESP_Z + ESP_L
     esp = bx(xp, xp + 1.6, SY - ESP_W / 2, SY + ESP_W / 2, ESP_Z, end)
-    esp = esp.union(bx(xp - 3.3, xp + .1, SY - 9.2, SY + 9.2, ESP_Z, ESP_Z + 26))              # radio module
+    esp = esp.union(bx(xp - 3.3, xp + .1, SY - 9.2, SY + 9.2, ESP_Z, ESP_Z + 26))             # radio module
     esp = esp.union(bx(xp - 3.3, xp + .1, SY - 4.6, SY + 4.6, end - 7.5, end + 1.5))          # USB-C socket
     for k in (-1, 1):
         y0, y1 = sorted((SY + k * 11.0, SY + k * 13.5))
@@ -150,8 +148,8 @@ def dummies():
     d["esp"] = esp
     d["joystick_cable"] = bx(JX - 8, JX + 8, -8, 8, z - 49.5, z - 39.01)      # room kept free for the connector
     d["plug"] = bx(xp - 3.4, xp + 4, SY - 5, SY + 5, ESP_Z + ESP_L + 1.6, ESP_Z + ESP_L + 25)
-    for i, y in enumerate(LED_Y):
-        d[f"led{i}"] = zc(5, LED_X, y, z - 5, H + 4)
+    for i, (x, y) in enumerate(LEDS):
+        d[f"led{i}"] = zc(5, x, y, z - 5, H)
     d["buzzer"] = e.x_cyl(12, LX - T - 6.5, LX - 1.3, *BUZ)
     return d
 

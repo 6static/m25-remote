@@ -101,7 +101,7 @@ A front and a back button need at least 19 mm between centres (side-to-side and 
 The header pins may stick out 17 mm including the plugged-in jumpers (`PIN_LEN`). Buttons get 34 mm behind the panel (`BTN_LEN`).
 
 ## Tower (DRAFT, current choice)
-`tower.py`: 80 (outward) x 78 (front to back) x 102 mm on top of the mount, flat bottom. Joystick centred, two index buttons in front (26 apart, Ø19), one centred thumb button behind, five 5 mm LEDs near the user, USB port (Ø21) facing down, 16 from both inner walls. The stem is centred, so the body turns in 90° steps. With the USB port on the wheelchair side it can't be reached.
+`tower.py`: 80 (outward) x 78 (front to back) x 102 mm on top of the mount, flat bottom. Joystick centred, two index buttons in front (26 apart, Ø19), one centred thumb button behind, four LEDs in rubber holders (plain Ø7.6 holes), one per corner, USB port (Ø21) facing down, 16 from both inner walls. The stem is centred, so the body turns in 90° steps. With the USB port on the wheelchair side it can't be reached.
 
 Print `tower_shell` top face down with supports under the screw blocks, `tower_floor` and `tower_sled` flat, one of `tower_stem` / `tower_stem_battery` upright. The stems of `sidebox.py` don't fit the tower.
 
