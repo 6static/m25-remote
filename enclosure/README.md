@@ -1,5 +1,5 @@
 # Modular remote enclosure
-A stackable 50 x 50 mm enclosure for testing button layouts. Every module has the same footprint and joint, so you can stack them in any order and turn each one in 90° steps to move its buttons to another face.
+A stackable 52 x 52 mm enclosure for testing button layouts. Every module has the same footprint and joint, so you can stack them in any order and turn each one in 90° steps to move its buttons to another face.
 
 ![stack with 3-button module](out/preview_stack_btn3.svg)
 
@@ -24,25 +24,25 @@ The script also checks every example stack for overlaps between parts, button bo
 ## Parts
 | Part | Outer size (mm) | Contents |
 |---|---|---|
-| `module_top_smc30` | 50 x 50, pitch 50 | Top with fixed plate for the SMC30B joystick, 2 LEDs (3 mm) in the front corners, 28.6 from the stick axis |
-| `module_top_smc30_btn` | 50 x 50, pitch 71.5 | Same top with 1 button on the front at z 14.5, below the joystick body (the body fills the interior, so the button can't sit beside it) |
+| `module_top_smc30` | 52 x 52, pitch 50 | Top with fixed plate for the SMC30B joystick, 2 LEDs (3 mm) in the front corners, 28.6 from the stick axis |
+| `module_top_smc30_btn` | 52 x 52, pitch 71.5 | Same top with 1 button on the front at z 14.5, below the joystick body (the body fills the interior, so the button can't sit beside it) |
 | `module_top` + `lid_ky023` | pitch 30 + 3 plate | Bench-test top for a KY-023: ring plus screw-on lid with Ø24 opening, 2 LEDs, 2 standoffs |
-| `module_btn1` | 50 x 50, pitch 36 | 1 button, front face, centre 14.5 above the seam |
-| `module_btn2` | 50 x 50, pitch 64 | 2 buttons, front at 14.5 and back at 42.5 |
-| `module_btn3` | 50 x 50, pitch 70 | 3 buttons: front lower-right (x +7.5, z 12), front upper-left (x -7.5, z 32), back behind the lower one (x +7.5, z 44), x seen from the front |
-| `module_btn3_top` | 50 x 50, pitch 76 | 3 buttons: front diagonal (x ±7.5, z 12 / 32), back centred at z 50 |
-| `module_btn2_diag` | 50 x 50, pitch 58 | 2 buttons, front diagonal: lower-right (x +7.5, z 12), upper-left (x -7.5, z 32) |
-| `module_btn2_diag_rev` | 50 x 50, pitch 58 | Mirror of `module_btn2_diag`: lower-left, upper-right |
+| `module_btn1` | 52 x 52, pitch 36 | 1 button, front face, centre 14.5 above the seam |
+| `module_btn2` | 52 x 52, pitch 64 | 2 buttons, front at 14.5 and back at 42.5 |
+| `module_btn3` | 52 x 52, pitch 70 | 3 buttons: front lower-right (x +7.5, z 12), front upper-left (x -7.5, z 32), back behind the lower one (x +7.5, z 44), x seen from the front |
+| `module_btn3_top` | 52 x 52, pitch 76 | 3 buttons: front diagonal (x ±7.5, z 12 / 32), back centred at z 50 |
+| `module_btn2_diag` | 52 x 52, pitch 58 | 2 buttons, front diagonal: lower-right (x +7.5, z 12), upper-left (x -7.5, z 32) |
+| `module_btn2_diag_rev` | 52 x 52, pitch 58 | Mirror of `module_btn2_diag`: lower-left, upper-right |
 
-A front and a back button need at least 19 mm between centres (side-to-side and height combined), since both bodies reach 39 mm into the 44 mm interior. Buttons also stay within x ±7.5 so the Ø21.8 head sits on the flat face (flat ends at ±19). That is why the back button in `module_btn3` sits at z 44 and a centred one needs the taller `module_btn3_top`.
-| `module_bottom` | 50 x 50 x 90 | ESP32 holder, buzzer pocket, cable slot, zip-tie anchor |
+A front and a back button need at least 19 mm between centres (side-to-side and height combined), since both bodies reach 39 mm into the 44 mm interior. Buttons also stay within x ±7.5 so the Ø21.8 head sits on the flat face (flat ends at ±20). That is why the back button in `module_btn3` sits at z 44 and a centred one needs the taller `module_btn3_top`.
+| `module_bottom` | 52 x 52 x 90 | ESP32 holder, buzzer pocket, cable slot, zip-tie anchor |
 
 "Pitch" is the height a module adds to the stack. Example stacks with 3 buttons each: bottom + btn3 + SMC30B top = 210 mm, bottom + btn3_top + SMC30B top = 216 mm, bottom + btn1 + btn2_diag + SMC30B top = 234 mm.
 
 ## Key dimensions
 | Item | Value | Source |
 |---|---|---|
-| Wall | 3.0 | |
+| Wall | 4.0: skirt 1.9, clearance 0.2, band 1.9 | 4 lines at 0.4 nozzle |
 | Interior | 44 x 44, inner corner radius 2 | |
 | Button hole | Ø19.4 | Funduino drawing: thread 19, head Ø21.8, nut 22 across corners, max panel 10 |
 | Button depth behind wall | ~31 + wires | drawing: 33 overall |
@@ -68,7 +68,8 @@ A front and a back button need at least 19 mm between centres (side-to-side and 
 ## Print settings (X1C, PETG)
 - 0.2 mm layers, 4 walls, 15% gyroid, no supports.
 - `module_top_smc30` and `lid_ky023` print face down. Everything else prints as assembled (skirt on the bed).
-- Bottom module is 90 mm tall: a brim helps if your PETG bed adhesion is weak.
+- Use a brim on every part that stands on its skirt: "Outer and inner brim", 8 mm. The skirt ring is the only bed contact, and without the brim tall modules come loose mid-print.
+- Bottom module is 90 mm tall and stands on its floor, a brim still helps with weak PETG adhesion.
 - The Ø19.4 button holes print horizontally. If a button won't go in, run a 19 mm drill or a file through by hand.
 - Print one `module_btn1` and the `module_bottom` first to check the joint fit before printing the rest.
 

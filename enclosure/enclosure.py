@@ -14,18 +14,18 @@ from pathlib import Path
 import cadquery as cq
 
 # ---------------------------------------------------------------- footprint
-W = 50.0            # outer width and depth
+W = 52.0            # outer width and depth
 R = 6.0             # outer corner radius
-T = 3.0             # wall thickness
+T = 4.0             # wall thickness, split into skirt + clearance + band (1.9 each, 4 lines at 0.4 nozzle)
 IN = W - 2 * T      # interior width (44)
 R_IN = 2.0          # tighter than R - T so off-centre button nuts clear the corner
 
 # ---------------------------------------------------------------- joint
 L = 7.0             # overlap of the upper skirt over the lower module
-TS = 1.4            # skirt thickness (outer half of the wall)
+TS = 1.9            # skirt thickness (outer half of the wall), also the only bed contact of a module
 C = 0.2             # sliding clearance per side (PETG on X1C)
 TOP_GAP = 0.2       # lower module stops short so the skirt shoulder carries the load
-FUNNEL = 1.6        # 45 deg chamfer above the skirt, keeps the part support-free
+FUNNEL = T - TS     # 45 deg chamfer above the skirt, keeps the part support-free
 
 # Horizontal M3 screws, one per face, pinwheel pattern so 90 deg turns line up.
 SCREW_OFF = 16.0    # offset along the face from its centre
