@@ -558,9 +558,9 @@
     "semantic_hash": ""
   },
   "enclosure/tower.py": {
-    "mtime": 1798230673.592685,
-    "seen": 1798230815.6990008,
-    "ast_hash": "01db40f3fdcbf8c32335a335dd54d381",
+    "mtime": 1798235136.1728666,
+    "seen": 1798235355.3571231,
+    "ast_hash": "b1b0889f9c59c93bffb6596c6620795f",
     "semantic_hash": ""
   },
   "enclosure-site/README.md": {
@@ -600,9 +600,9 @@
     "semantic_hash": ""
   },
   "enclosure/README.md": {
-    "mtime": 1798230699.997117,
-    "seen": 1798230815.6990464,
-    "ast_hash": "1ddb5db0288cd1ea0803011c3642fdd0",
+    "mtime": 1798235136.173371,
+    "seen": 1798235355.3572013,
+    "ast_hash": "90a3673361004e3ecc90aadab5465748",
     "semantic_hash": ""
   },
   "enclosure/out/cutaway_esp_sled.svg": {
